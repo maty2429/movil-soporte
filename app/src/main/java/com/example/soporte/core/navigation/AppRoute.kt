@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 object LoginRoute
 
 @Serializable
+object UnlockRoute
+
+@Serializable
 object MainRoute
 
 @Serializable

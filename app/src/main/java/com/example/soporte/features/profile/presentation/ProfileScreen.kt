@@ -28,10 +28,13 @@ import org.koin.androidx.compose.koinViewModel
 fun ProfileScreen(
     onLogout: () -> Unit,
     onCreateAutoAssignedTicketClick: () -> Unit,
+    biometricAvailable: Boolean,
+    onAuthenticateBiometric: (onResult: (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val technician: Technician? by viewModel.technician.collectAsStateWithLifecycle()
+    val biometricEnabled: Boolean by viewModel.biometricEnabled.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
@@ -109,6 +112,58 @@ fun ProfileScreen(
                         text = "CREAR TICKET AUTOASIGNADO",
                         fontWeight = FontWeight.Bold,
                     )
+                }
+            }
+
+            InfoGroupCard(title = "Seguridad") {
+                InfoItem(
+                    icon = Icons.Default.Fingerprint,
+                    label = "Ingreso biométrico",
+                    value = when {
+                        !biometricAvailable -> "No disponible"
+                        biometricEnabled -> "Activado"
+                        else -> "Desactivado"
+                    }
+                )
+
+                if (biometricAvailable) {
+                    if (biometricEnabled) {
+                        OutlinedButton(
+                            onClick = { viewModel.setBiometricEnabled(false) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        ) {
+                            Icon(Icons.Default.Fingerprint, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "DESACTIVAR BIOMETRÍA",
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                onAuthenticateBiometric { success ->
+                                    if (success) {
+                                        viewModel.setBiometricEnabled(true)
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        ) {
+                            Icon(Icons.Default.Fingerprint, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "ACTIVAR BIOMETRÍA",
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
                 }
             }
 

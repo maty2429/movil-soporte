@@ -18,6 +18,8 @@ val networkModule = module {
 
     single {
         HttpClient(Android) {
+            expectSuccess = true
+
             install(ContentNegotiation) {
                 json(get())
             }

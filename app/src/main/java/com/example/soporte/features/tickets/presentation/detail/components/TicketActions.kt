@@ -30,9 +30,12 @@ import androidx.compose.ui.unit.dp
 fun TicketActions(
     statusCode: String,
     isStartingTicket: Boolean,
+    isFinishingTicket: Boolean,
+    finishTicketError: String?,
     isFinishingPause: Boolean,
     finishPauseError: String?,
     onStartTicketClick: () -> Unit,
+    onFinishTicketClick: () -> Unit,
     onMilestoneClick: () -> Unit,
     onMilestonesClick: () -> Unit,
     onTransferClick: () -> Unit,
@@ -115,16 +118,27 @@ fun TicketActions(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                finishTicketError?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
                 SwipeToActionButton(
                     text = "DESLIZA PARA FINALIZAR",
-                    onAction = { /* TODO: Finalizar */ },
-                    isLoading = false,
+                    onAction = onFinishTicketClick,
+                    isLoading = isFinishingTicket,
                     containerColor = Color(0xFF4CAF50),
                     contentColor = Color.White,
                     modifier = Modifier.fillMaxWidth(),
                     icon = Icons.AutoMirrored.Filled.ArrowForward,
                 )
             }
+// ... rest of the file
 
             "PAU" -> {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

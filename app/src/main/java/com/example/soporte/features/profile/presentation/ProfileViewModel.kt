@@ -9,8 +9,13 @@ class ProfileViewModel(
     private val sessionManager: SessionManager,
 ) : ViewModel() {
     val technician: StateFlow<Technician?> = sessionManager.technician
+    val biometricEnabled: StateFlow<Boolean> = sessionManager.biometricEnabled
 
     fun logout() {
-        sessionManager.clearSession()
+        sessionManager.lockSession()
+    }
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        sessionManager.setBiometricEnabled(enabled)
     }
 }

@@ -5,13 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
@@ -19,11 +13,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,9 +54,17 @@ fun SwipeToActionButton(
         val maxOffset = width - thumbSizePx - (thumbPaddingPx * 2)
 
         var swipeOffset by remember { mutableFloatStateOf(0f) }
+        
+        // BUG FIX: Resetear la posición cuando deja de cargar para que no se quede al final
+        LaunchedEffect(isLoading) {
+            if (!isLoading) {
+                swipeOffset = 0f
+            }
+        }
+
         val animatedOffset by animateFloatAsState(
             targetValue = if (isLoading) maxOffset else swipeOffset,
-            animationSpec = spring(stiffness = Spring.StiffnessLow),
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             label = "swipe_offset",
         )
 
@@ -92,12 +90,16 @@ fun SwipeToActionButton(
                     if (isLoading) return@pointerInput
                     detectDragGestures(
                         onDragEnd = {
-                            if (swipeOffset >= maxOffset * 0.95f) {
+                            // BUG FIX: Umbral de 85% para que sea más fácil activar y no falle al final
+                            if (swipeOffset >= maxOffset * 0.85f) {
                                 swipeOffset = maxOffset
                                 onAction()
                             } else {
                                 swipeOffset = 0f
                             }
+                        },
+                        onDragCancel = {
+                            swipeOffset = 0f
                         },
                         onDrag = { change, dragAmount ->
                             change.consume()

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">10.6.22.9</domain>
-        <domain includeSubdomains="false">192.168.1.4</domain>
+    <domain-config>
+        <domain includeSubdomains="true">api.hcsba.cl</domain>
+        <trust-anchors>
+            <certificates src="@raw/api_hcsba_cl" />
+            <certificates src="system" />
+        </trust-anchors>
     </domain-config>
 </network-security-config>

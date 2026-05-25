@@ -12,6 +12,8 @@ data class TicketDetailState(
     val error: UiText? = null,
 
     val isStartingTicket: Boolean = false,
+    val isFinishingTicket: Boolean = false,
+    val finishTicketError: UiText? = null,
 
     val isMilestoneDialogVisible: Boolean = false,
     val milestoneObservation: String = "",

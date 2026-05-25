@@ -2,6 +2,7 @@ package com.example.soporte.features.tickets.presentation.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.soporte.core.logging.AppLog
 import com.example.soporte.core.network.DataError
 import com.example.soporte.core.network.DomainException
 import com.example.soporte.core.network.UiText
@@ -11,6 +12,7 @@ import com.example.soporte.features.tickets.domain.model.TicketStatus
 import com.example.soporte.features.tickets.domain.repository.TicketsRepository
 import com.example.soporte.features.tickets.domain.usecase.CreateTicketMilestoneUseCase
 import com.example.soporte.features.tickets.domain.usecase.FinishPauseUseCase
+import com.example.soporte.features.tickets.domain.usecase.FinishTicketUseCase
 import com.example.soporte.features.tickets.domain.usecase.GetPauseReasonsUseCase
 import com.example.soporte.features.tickets.domain.usecase.GetTicketDetailUseCase
 import com.example.soporte.features.tickets.domain.usecase.GetTicketMilestonesUseCase
@@ -37,6 +39,7 @@ class TicketDetailViewModel(
     private val respondTransfer: RespondTransferUseCase,
     private val pauseTicket: PauseTicketUseCase,
     private val finishPause: FinishPauseUseCase,
+    private val finishTicket: FinishTicketUseCase,
     private val repository: TicketsRepository,
     private val sessionManager: SessionManager,
 ) : ViewModel() {
@@ -45,6 +48,7 @@ class TicketDetailViewModel(
     val state = _state.asStateFlow()
     private var currentTicketId: Int? = null
     private var startInFlight = false
+    private var finishInFlight = false
     private var milestoneInFlight = false
     private var transferInFlight = false
     private var transferResponseInFlight = false
@@ -75,7 +79,7 @@ class TicketDetailViewModel(
         viewModelScope.launch {
             _state.update {
                 it.copy(
-                    isLoading = true,
+                    isLoading = state.value.ticket == null, // Solo muestra carga si no hay datos previos
                     error = null,
                     transferResponseId = transferId,
                     canRespondToTransfer = isReceivedTransfer && transferId != null,
@@ -89,8 +93,7 @@ class TicketDetailViewModel(
     }
 
     private suspend fun refreshTicket(ticketId: Int) {
-        currentTicketId = ticketId
-        // Opcionalmente podemos no poner isLoading si queremos una actualización silenciosa
+        // Al refrescar NO ponemos isLoading = true para evitar el parpadeo blanco
         fetchTicketDetail(ticketId)
     }
 
@@ -231,6 +234,79 @@ class TicketDetailViewModel(
 
             startInFlight = false
             _state.update { it.copy(isStartingTicket = false) }
+        }
+    }
+
+    fun onFinishTicketClick() {
+        val ticket = state.value.ticket
+        val ticketId = ticket?.id
+        val statusCode = ticket?.status?.code
+
+        if (ticketId == null) {
+            AppLog.w(LOG_TAG, "Finalizar ignorado: ticket sin id status=$statusCode")
+            _state.update {
+                it.copy(finishTicketError = UiText.DynamicString("No se pudo identificar el ticket"))
+            }
+            return
+        }
+
+        if (ticket.status.type != TicketStatus.InProgress) {
+            AppLog.w(LOG_TAG, "Finalizar ignorado: ticketId=$ticketId status=$statusCode")
+            _state.update {
+                it.copy(finishTicketError = UiText.DynamicString("El ticket no está en progreso"))
+            }
+            return
+        }
+
+        if (finishInFlight) {
+            AppLog.d(LOG_TAG, "Finalizar ignorado: ya hay una petición en curso ticketId=$ticketId")
+            return
+        }
+
+        val technicianId = technicianIdOrSetError { uiText ->
+            _state.update { it.copy(finishTicketError = uiText) }
+        } ?: return
+
+        AppLog.d(LOG_TAG, "Finalizar solicitado ticketId=$ticketId technicianId=$technicianId")
+        finishInFlight = true
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isFinishingTicket = true,
+                    finishTicketError = null,
+                    error = null,
+                )
+            }
+
+            finishTicket(
+                ticketId = ticketId,
+                technicianId = technicianId,
+            )
+                .onSuccess {
+                    AppLog.d(LOG_TAG, "Finalizar exitoso ticketId=$ticketId")
+                    _state.update { currentState ->
+                        currentState.copy(
+                            ticket = currentState.ticket?.copy(
+                                status = currentState.ticket.status.copy(
+                                    code = "TER",
+                                    description = "Trabajo terminado",
+                                ),
+                            ),
+                        )
+                    }
+                }
+                .onFailure { exception ->
+                    AppLog.e(LOG_TAG, "Finalizar falló ticketId=$ticketId", exception)
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
+                    _state.update {
+                        it.copy(
+                            finishTicketError = error.asUiText(),
+                        )
+                    }
+                }
+
+            finishInFlight = false
+            _state.update { it.copy(isFinishingTicket = false) }
         }
     }
 
@@ -609,7 +685,6 @@ class TicketDetailViewModel(
                             milestoneError = null,
                         )
                     }
-                    // REFRESH para ver el nuevo hito o cambios de estado
                     refreshTicket(ticketId)
                 }
                 .onFailure { exception ->
@@ -630,5 +705,6 @@ class TicketDetailViewModel(
         const val MAX_MILESTONE_OBSERVATION_LENGTH = 500
         const val MAX_TRANSFER_REASON_LENGTH = 100
         const val NO_TECHNICIAN_ID_ERROR = "El técnico no tiene ID asociado"
+        const val LOG_TAG = "SoporteTicketAction"
     }
 }

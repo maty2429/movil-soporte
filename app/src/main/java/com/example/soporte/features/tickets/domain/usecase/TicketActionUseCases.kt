@@ -84,9 +84,17 @@ class FinishPauseUseCase(
         repository.finishTicketPause(ticketId)
 }
 
-class FinishTicketUseCase {
-    suspend operator fun invoke(ticketId: Int): Result<Unit> =
-        notImplementedYet(ticketId)
+class FinishTicketUseCase(
+    private val repository: TicketsRepository,
+) {
+    suspend operator fun invoke(
+        ticketId: Int,
+        technicianId: Int,
+    ): Result<Unit> =
+        repository.finishTicket(
+            ticketId = ticketId,
+            technicianId = technicianId,
+        )
 }
 
 class TransferTicketUseCase(

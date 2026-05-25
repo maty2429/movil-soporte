@@ -10,7 +10,12 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val transfersModule = module {
-    single { TransfersApi(httpClient = get()) }
+    single {
+        TransfersApi(
+            httpClient = get(),
+            tokenProvider = get(),
+        )
+    }
     single<TransfersRepository> { RemoteTransfersRepository(api = get()) }
     factory { GetReceivedTransfersUseCase(repository = get()) }
     factory { GetSentTransfersUseCase(repository = get()) }

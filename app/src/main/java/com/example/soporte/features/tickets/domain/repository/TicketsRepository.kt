@@ -17,6 +17,7 @@ interface TicketsRepository {
     suspend fun getTicketMilestones(ticketId: Int): Result<List<TicketMilestone>>
     suspend fun markTicketAsSeen(ticketId: Int, technicianId: Int): Result<Unit>
     suspend fun startTicket(ticketId: Int, technicianId: Int): Result<Unit>
+    suspend fun finishTicket(ticketId: Int, technicianId: Int): Result<Unit>
     suspend fun createTicketMilestone(
         ticketId: Int,
         technicianId: Int,

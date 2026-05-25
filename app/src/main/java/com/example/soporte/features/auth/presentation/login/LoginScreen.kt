@@ -187,13 +187,6 @@ fun LoginScreen(
                     }
                 }
                 
-                TextButton(onClick = { /* Handle forgot password */ }) {
-                    Text(
-                        text = "¿Olvidaste tu contraseña?",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
         }
     }

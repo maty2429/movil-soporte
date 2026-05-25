@@ -9,4 +9,8 @@
     <string name="error_request_timeout">La petición tardó demasiado. Reintenta.</string>
     <string name="error_unknown">Ha ocurrido un error inesperado.</string>
     <string name="error_serialization">Error al procesar los datos del servidor.</string>
+    <string name="error_empty_rut">Ingresa el RUT del técnico</string>
+    <string name="error_empty_password">Ingresa tu contraseña</string>
+    <string name="error_invalid_biometric">No se pudo validar la biometría</string>
+    <string name="error_no_technician">El técnico no existe en el sistema</string>
 </resources>

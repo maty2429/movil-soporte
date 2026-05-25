@@ -41,6 +41,8 @@ fun MainScreen(
     onTicketClick: (Int) -> Unit,
     onTransferTicketClick: (ticketId: Int, transferId: Int?, isReceivedTransfer: Boolean) -> Unit,
     onCreateAutoAssignedTicketClick: () -> Unit,
+    biometricAvailable: Boolean,
+    onAuthenticateBiometric: (onResult: (Boolean) -> Unit) -> Unit,
     onLogout: () -> Unit,
 ) {
     var selectedTab by remember { mutableStateOf(MainTab.Tickets) }
@@ -89,6 +91,8 @@ fun MainScreen(
                 modifier = screenModifier,
                 onLogout = onLogout,
                 onCreateAutoAssignedTicketClick = onCreateAutoAssignedTicketClick,
+                biometricAvailable = biometricAvailable,
+                onAuthenticateBiometric = onAuthenticateBiometric,
             )
         }
     }

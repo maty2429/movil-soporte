@@ -7,6 +7,7 @@ import com.example.soporte.features.tickets.domain.model.Technician
 import com.example.soporte.features.tickets.domain.model.TicketMilestone
 import com.example.soporte.features.tickets.domain.usecase.CreateTicketMilestoneUseCase
 import com.example.soporte.features.tickets.domain.usecase.FinishPauseUseCase
+import com.example.soporte.features.tickets.domain.usecase.FinishTicketUseCase
 import com.example.soporte.features.tickets.domain.usecase.GetPauseReasonsUseCase
 import com.example.soporte.features.tickets.domain.usecase.GetTicketDetailUseCase
 import com.example.soporte.features.tickets.domain.usecase.GetTicketMilestonesUseCase
@@ -170,6 +171,42 @@ class TicketDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(emptyList<Pair<Int, Int>>(), repository.startTicketRequests)
+    }
+
+    @Test
+    fun `ticket PRO finaliza trabajo y actualiza estado local`() = runTest(mainDispatcherRule.testDispatcher) {
+        val repository = FakeTicketsRepository().apply {
+            detailResult = Result.success(TicketFixtures.ticket(id = 23, number = "PRO-26", status = "PRO"))
+        }
+        val viewModel = viewModel(repository, sessionManagerWithTechnician())
+
+        viewModel.loadTicket(23)
+        advanceUntilIdle()
+        viewModel.onFinishTicketClick()
+        advanceUntilIdle()
+
+        assertEquals(listOf(23 to 2), repository.finishTicketRequests)
+        assertEquals(listOf(23), repository.detailRequests)
+        assertEquals("TER", viewModel.state.value.ticket?.status?.code)
+        assertEquals(false, viewModel.state.value.isFinishingTicket)
+        assertNull(viewModel.state.value.finishTicketError)
+    }
+
+    @Test
+    fun `ticket no PRO no finaliza trabajo`() = runTest(mainDispatcherRule.testDispatcher) {
+        listOf("ASI", "VITEC", "PAU", "TER", "CER").forEach { status ->
+            val repository = FakeTicketsRepository().apply {
+                detailResult = Result.success(TicketFixtures.ticket(id = 23, number = "$status-26", status = status))
+            }
+            val viewModel = viewModel(repository, sessionManagerWithTechnician())
+
+            viewModel.loadTicket(23)
+            advanceUntilIdle()
+            viewModel.onFinishTicketClick()
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Pair<Int, Int>>(), repository.finishTicketRequests)
+        }
     }
 
     @Test
@@ -473,6 +510,7 @@ class TicketDetailViewModelTest {
         respondTransfer = RespondTransferUseCase(repository),
         pauseTicket = PauseTicketUseCase(repository),
         finishPause = FinishPauseUseCase(repository),
+        finishTicket = FinishTicketUseCase(repository),
         repository = repository,
         sessionManager = sessionManager,
     )

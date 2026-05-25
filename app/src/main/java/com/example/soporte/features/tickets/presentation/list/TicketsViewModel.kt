@@ -43,8 +43,8 @@ class TicketsViewModel(
         repository.tickets
             .onEach { tickets ->
                 _state.update { currentState ->
-                    val filteredTickets = tickets.filter { 
-                        it.status.code == currentState.selectedStatus.code 
+                    val filteredTickets = tickets.filter {
+                        it.status.code == currentState.selectedStatus.code
                     }
                     currentState.copy(tickets = filteredTickets)
                 }
@@ -83,7 +83,10 @@ class TicketsViewModel(
             return
         }
 
-        if (!seenMarkInFlight.add(ticketId)) return
+        if (!seenMarkInFlight.add(ticketId)) {
+            onNavigate(ticketId)
+            return
+        }
 
         viewModelScope.launch {
             val result = markTicketAsSeen(
@@ -99,42 +102,25 @@ class TicketsViewModel(
     }
 
     private fun loadTechnicianAndTickets() {
-        sessionManager.technician.value?.let { technician ->
+        val technician = sessionManager.technician.value
+        if (technician == null) {
             _state.update {
                 it.copy(
-                    technician = technician,
                     isLoadingTechnician = false,
-                    error = null,
+                    error = UiText.DynamicString("No hay sesión activa. Vuelve a iniciar sesión."),
                 )
             }
-            loadTickets()
             return
         }
 
-        viewModelScope.launch {
-            _state.update { it.copy(isLoadingTechnician = true, error = null) }
-
-            getTechnicianByRut(DEV_TECHNICIAN_RUT)
-                .onSuccess { technician ->
-                    sessionManager.setTechnician(technician)
-                    _state.update {
-                        it.copy(
-                            technician = technician,
-                            isLoadingTechnician = false,
-                        )
-                    }
-                    loadTickets()
-                }
-                .onFailure { exception ->
-                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
-                    _state.update {
-                        it.copy(
-                            isLoadingTechnician = false,
-                            error = error.asUiText(),
-                        )
-                    }
-                }
+        _state.update {
+            it.copy(
+                technician = technician,
+                isLoadingTechnician = false,
+                error = null,
+            )
         }
+        loadTickets()
     }
 
     private fun loadTickets() {
@@ -169,9 +155,5 @@ class TicketsViewModel(
                     }
                 }
         }
-    }
-
-    private companion object {
-        const val DEV_TECHNICIAN_RUT = "1-9"
     }
 }

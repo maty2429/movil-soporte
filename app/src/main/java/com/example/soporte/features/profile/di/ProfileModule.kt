@@ -12,7 +12,12 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val profileModule = module {
-    single { AutoAssignedTicketApi(httpClient = get()) }
+    single {
+        AutoAssignedTicketApi(
+            httpClient = get(),
+            tokenProvider = get(),
+        )
+    }
     single<AutoAssignedTicketRepository> { RemoteAutoAssignedTicketRepository(api = get()) }
     factory { GetAutoAssignedTicketFormOptionsUseCase(repository = get()) }
     factory { FindAutoAssignedRequesterUseCase(repository = get()) }

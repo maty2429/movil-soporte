@@ -40,6 +40,7 @@ class FakeTicketsRepository : TicketsRepository {
     var milestonesResult: Result<List<TicketMilestone>> = Result.success(emptyList())
     var markSeenResult: Result<Unit> = Result.success(Unit)
     var startTicketResult: Result<Unit> = Result.success(Unit)
+    var finishTicketResult: Result<Unit> = Result.success(Unit)
     var createMilestoneResult: Result<Unit> = Result.success(Unit)
     var createTransferResult: Result<Unit> = Result.success(Unit)
     var respondTransferResult: Result<Unit> = Result.success(Unit)
@@ -62,6 +63,7 @@ class FakeTicketsRepository : TicketsRepository {
     val milestoneRequests = mutableListOf<Int>()
     val markSeenRequests = mutableListOf<Pair<Int, Int>>()
     val startTicketRequests = mutableListOf<Pair<Int, Int>>()
+    val finishTicketRequests = mutableListOf<Pair<Int, Int>>()
     val createMilestoneRequests = mutableListOf<CreateMilestoneRequest>()
     val createTransferRequests = mutableListOf<CreateTransferRequest>()
     val respondTransferRequests = mutableListOf<RespondTransferRequest>()
@@ -122,6 +124,24 @@ class FakeTicketsRepository : TicketsRepository {
                 currentTickets.map { ticket ->
                     if (ticket.id == ticketId) {
                         ticket.copy(status = ticket.status.copy(code = "PRO", description = "PRO"))
+                    } else {
+                        ticket
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun finishTicket(
+        ticketId: Int,
+        technicianId: Int,
+    ): Result<Unit> {
+        finishTicketRequests += ticketId to technicianId
+        return finishTicketResult.onSuccess {
+            _tickets.update { currentTickets ->
+                currentTickets.map { ticket ->
+                    if (ticket.id == ticketId) {
+                        ticket.copy(status = ticket.status.copy(code = "TER", description = "TER"))
                     } else {
                         ticket
                     }

@@ -111,6 +111,32 @@ class RemoteTicketsRepository(
             }
         }
 
+    override suspend fun finishTicket(
+        ticketId: Int,
+        technicianId: Int,
+    ): Result<Unit> =
+        safeApiCall {
+            api.finishTicket(
+                ticketId = ticketId,
+                technicianId = technicianId,
+            )
+        }.onSuccess {
+            _tickets.update { currentTickets ->
+                currentTickets.map { ticket ->
+                    if (ticket.id == ticketId) {
+                        ticket.copy(
+                            status = ticket.status.copy(
+                                code = "TER",
+                                description = "Trabajo terminado"
+                            )
+                        )
+                    } else {
+                        ticket
+                    }
+                }
+            }
+        }
+
     override suspend fun createTicketMilestone(
         ticketId: Int,
         technicianId: Int,

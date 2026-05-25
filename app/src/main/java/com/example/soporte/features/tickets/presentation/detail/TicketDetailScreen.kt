@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,18 +47,24 @@ fun TicketDetailScreen(
         )
     }
 
-    TicketDetailContent(
-        state = state,
-        onStartTicketClick = viewModel::onStartTicketClick,
-        onBackClick = onBackClick,
-        onMilestoneClick = viewModel::onMilestoneClick,
-        onMilestonesClick = viewModel::onMilestonesClick,
-        onTransferClick = viewModel::onTransferClick,
-        onPauseClick = viewModel::onPauseClick,
-        onFinishPauseClick = viewModel::onFinishPauseClick,
-        onAcceptTransferClick = { viewModel.onAcceptTransferClick(onBackClick) },
-        onRejectTransferClick = { viewModel.onRejectTransferClick(onBackClick) },
-    )
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        TicketDetailContent(
+            state = state,
+            onStartTicketClick = viewModel::onStartTicketClick,
+            onFinishTicketClick = viewModel::onFinishTicketClick,
+            onBackClick = onBackClick,
+            onMilestoneClick = viewModel::onMilestoneClick,
+            onMilestonesClick = viewModel::onMilestonesClick,
+            onTransferClick = viewModel::onTransferClick,
+            onPauseClick = viewModel::onPauseClick,
+            onFinishPauseClick = viewModel::onFinishPauseClick,
+            onAcceptTransferClick = { viewModel.onAcceptTransferClick(onBackClick) },
+            onRejectTransferClick = { viewModel.onRejectTransferClick(onBackClick) },
+        )
+    }
 
     if (state.isMilestoneDialogVisible) {
         CreateMilestoneDialog(
@@ -113,6 +120,7 @@ fun TicketDetailScreen(
 private fun TicketDetailContent(
     state: TicketDetailState,
     onStartTicketClick: () -> Unit,
+    onFinishTicketClick: () -> Unit,
     onBackClick: () -> Unit,
     onMilestoneClick: () -> Unit,
     onMilestonesClick: () -> Unit,
@@ -152,23 +160,18 @@ private fun TicketDetailContent(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                state.isLoading -> CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                )
-
-                state.error != null -> Text(
-                    text = state.error.asString(),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-
-                state.ticket != null -> TicketDetailBody(
-                    ticket = state.ticket,
+            val ticket = state.ticket
+            
+            if (ticket != null) {
+                TicketDetailBody(
+                    ticket = ticket,
                     isStartingTicket = state.isStartingTicket,
+                    isFinishingTicket = state.isFinishingTicket,
+                    finishTicketError = state.finishTicketError?.asString(),
                     isFinishingPause = state.isFinishingPause,
                     finishPauseError = state.finishPauseError?.asString(),
                     onStartTicketClick = onStartTicketClick,
+                    onFinishTicketClick = onFinishTicketClick,
                     onMilestoneClick = onMilestoneClick,
                     onMilestonesClick = onMilestonesClick,
                     onTransferClick = onTransferClick,
@@ -180,6 +183,20 @@ private fun TicketDetailContent(
                     transferResponseError = state.transferResponseError?.asString(),
                     onAcceptTransferClick = onAcceptTransferClick,
                     onRejectTransferClick = onRejectTransferClick,
+                )
+            }
+
+            if (state.isLoading && ticket == null) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+
+            if (state.error != null && ticket == null) {
+                Text(
+                    text = state.error.asString(),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
         }
