@@ -1,6 +1,7 @@
 package com.example.soporte.features.tickets.di
 
 import com.example.soporte.features.tickets.data.RemoteTicketsRepository
+import com.example.soporte.features.tickets.data.remote.TicketsApi
 import com.example.soporte.features.tickets.domain.repository.TicketsRepository
 import com.example.soporte.features.tickets.domain.usecase.CreateTicketMilestoneUseCase
 import com.example.soporte.features.tickets.domain.usecase.FinishTicketUseCase
@@ -22,7 +23,8 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val ticketsModule = module {
-    single<TicketsRepository> { RemoteTicketsRepository(apiClient = get()) }
+    single { TicketsApi(httpClient = get()) }
+    single<TicketsRepository> { RemoteTicketsRepository(api = get()) }
     factory { GetTechnicianByRutUseCase(repository = get()) }
     factory { GetTicketsByStatusUseCase(repository = get()) }
     factory { GetTicketDetailUseCase(repository = get()) }

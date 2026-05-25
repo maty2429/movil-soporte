@@ -2,6 +2,10 @@ package com.example.soporte.features.tickets.presentation.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.soporte.core.network.DataError
+import com.example.soporte.core.network.DomainException
+import com.example.soporte.core.network.UiText
+import com.example.soporte.core.network.asUiText
 import com.example.soporte.core.session.SessionManager
 import com.example.soporte.features.tickets.domain.model.TicketStatus
 import com.example.soporte.features.tickets.domain.repository.TicketsRepository
@@ -86,12 +90,7 @@ class TicketDetailViewModel(
 
     private suspend fun refreshTicket(ticketId: Int) {
         currentTicketId = ticketId
-        _state.update {
-            it.copy(
-                isLoading = true,
-                error = null,
-            )
-        }
+        // Opcionalmente podemos no poner isLoading si queremos una actualización silenciosa
         fetchTicketDetail(ticketId)
     }
 
@@ -105,11 +104,12 @@ class TicketDetailViewModel(
                     )
                 }
             }
-            .onFailure { error ->
+            .onFailure { exception ->
+                val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        error = error.message ?: "No se pudo cargar el ticket",
+                        error = error.asUiText(),
                     )
                 }
             }
@@ -125,10 +125,10 @@ class TicketDetailViewModel(
     private fun currentTicketIdFromState(): Int? =
         state.value.ticket?.id
 
-    private fun technicianIdOrSetError(setError: (String) -> Unit): Int? {
+    private fun technicianIdOrSetError(setError: (UiText) -> Unit): Int? {
         val technicianId = sessionManager.technician.value?.id
         if (technicianId == null) {
-            setError(NO_TECHNICIAN_ID_ERROR)
+            setError(UiText.DynamicString(NO_TECHNICIAN_ID_ERROR))
         }
         return technicianId
     }
@@ -149,8 +149,8 @@ class TicketDetailViewModel(
         if (!state.value.canRespondToTransfer) return
         if (transferResponseInFlight) return
 
-        val technicianId = technicianIdOrSetError { message ->
-            _state.update { it.copy(transferResponseError = message) }
+        val technicianId = technicianIdOrSetError { uiText ->
+            _state.update { it.copy(transferResponseError = uiText) }
         } ?: return
 
         transferResponseInFlight = true
@@ -186,12 +186,13 @@ class TicketDetailViewModel(
                     }
                     onSuccess()
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
                             isRespondingTransfer = false,
                             respondingTransferAction = null,
-                            transferResponseError = error.message ?: "No se pudo responder el traspaso",
+                            transferResponseError = error.asUiText(),
                         )
                     }
                 }
@@ -204,8 +205,8 @@ class TicketDetailViewModel(
         val ticketId = ticketIdForStatus(TicketStatus.SeenByTechnician) ?: return
         if (startInFlight) return
 
-        val technicianId = technicianIdOrSetError { message ->
-            _state.update { it.copy(error = message) }
+        val technicianId = technicianIdOrSetError { uiText ->
+            _state.update { it.copy(error = uiText) }
         } ?: return
 
         startInFlight = true
@@ -219,10 +220,11 @@ class TicketDetailViewModel(
                 .onSuccess {
                     refreshTicket(ticketId)
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
-                            error = error.message ?: "No se pudo iniciar el ticket",
+                            error = error.asUiText(),
                         )
                     }
                 }
@@ -287,11 +289,12 @@ class TicketDetailViewModel(
                         )
                     }
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
                             isLoadingMilestones = false,
-                            milestonesError = error.message ?: "No se pudieron cargar los hitos",
+                            milestonesError = error.asUiText(),
                         )
                     }
                 }
@@ -310,15 +313,12 @@ class TicketDetailViewModel(
     fun onTransferClick() {
         if (ticketIdForStatus(TicketStatus.InProgress) == null) return
 
-        val originTechnicianId = technicianIdOrSetError { message ->
+        val originTechnicianId = technicianIdOrSetError { uiText ->
             _state.update {
                 it.copy(
                     isTransferDialogVisible = true,
                     isLoadingTransferTechnicians = false,
-                    transferTechnicians = emptyList(),
-                    selectedTransferTechnicianId = null,
-                    transferReason = "",
-                    transferError = message,
+                    transferError = uiText,
                 )
             }
         } ?: return
@@ -345,11 +345,12 @@ class TicketDetailViewModel(
                         )
                     }
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
                             isLoadingTransferTechnicians = false,
-                            transferError = error.message ?: "No se pudieron cargar los tecnicos",
+                            transferError = error.asUiText(),
                         )
                     }
                 }
@@ -380,11 +381,12 @@ class TicketDetailViewModel(
                         )
                     }
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
                             isLoadingPauseReasons = false,
-                            pauseError = error.message ?: "No se pudieron cargar los motivos de pausa",
+                            pauseError = error.asUiText(),
                         )
                     }
                 }
@@ -418,12 +420,12 @@ class TicketDetailViewModel(
 
         if (pauseInFlight) return
 
-        val technicianId = technicianIdOrSetError { message ->
-            _state.update { it.copy(pauseError = message) }
+        val technicianId = technicianIdOrSetError { uiText ->
+            _state.update { it.copy(pauseError = uiText) }
         } ?: return
 
         if (pauseReasonId == null) {
-            _state.update { it.copy(pauseError = "Selecciona un motivo de pausa") }
+            _state.update { it.copy(pauseError = UiText.DynamicString("Selecciona un motivo de pausa")) }
             return
         }
 
@@ -446,10 +448,11 @@ class TicketDetailViewModel(
                     }
                     refreshTicket(ticketId)
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
-                            pauseError = error.message ?: "No se pudo solicitar la pausa",
+                            pauseError = error.asUiText(),
                         )
                     }
                 }
@@ -471,10 +474,11 @@ class TicketDetailViewModel(
                 .onSuccess {
                     refreshTicket(ticketId)
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
-                            finishPauseError = error.message ?: "No se pudo finalizar la pausa",
+                            finishPauseError = error.asUiText(),
                         )
                     }
                 }
@@ -522,18 +526,18 @@ class TicketDetailViewModel(
 
         if (transferInFlight) return
 
-        val originTechnicianId = technicianIdOrSetError { message ->
-            _state.update { it.copy(transferError = message) }
+        val originTechnicianId = technicianIdOrSetError { uiText ->
+            _state.update { it.copy(transferError = uiText) }
         } ?: return
 
         when {
             destinationTechnicianId == null -> {
-                _state.update { it.copy(transferError = "Selecciona un tecnico destino") }
+                _state.update { it.copy(transferError = UiText.DynamicString("Selecciona un técnico destino")) }
                 return
             }
 
             reason.isBlank() -> {
-                _state.update { it.copy(transferError = "Ingresa el motivo del traspaso") }
+                _state.update { it.copy(transferError = UiText.DynamicString("Ingresa el motivo del traspaso")) }
                 return
             }
         }
@@ -559,10 +563,11 @@ class TicketDetailViewModel(
                     }
                     refreshTicket(ticketId)
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
-                            transferError = error.message ?: "No se pudo solicitar el traspaso",
+                            transferError = error.asUiText(),
                         )
                     }
                 }
@@ -579,12 +584,12 @@ class TicketDetailViewModel(
         if (milestoneInFlight) return
 
         if (observation.isBlank()) {
-            _state.update { it.copy(milestoneError = "Ingresa una observacion") }
+            _state.update { it.copy(milestoneError = UiText.DynamicString("Ingresa una observación")) }
             return
         }
 
-        val technicianId = technicianIdOrSetError { message ->
-            _state.update { it.copy(milestoneError = message) }
+        val technicianId = technicianIdOrSetError { uiText ->
+            _state.update { it.copy(milestoneError = uiText) }
         } ?: return
 
         milestoneInFlight = true
@@ -604,11 +609,14 @@ class TicketDetailViewModel(
                             milestoneError = null,
                         )
                     }
+                    // REFRESH para ver el nuevo hito o cambios de estado
+                    refreshTicket(ticketId)
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
-                            milestoneError = error.message ?: "No se pudo crear el hito",
+                            milestoneError = error.asUiText(),
                         )
                     }
                 }
@@ -621,6 +629,6 @@ class TicketDetailViewModel(
     private companion object {
         const val MAX_MILESTONE_OBSERVATION_LENGTH = 500
         const val MAX_TRANSFER_REASON_LENGTH = 100
-        const val NO_TECHNICIAN_ID_ERROR = "El tecnico no tiene ID asociado"
+        const val NO_TECHNICIAN_ID_ERROR = "El técnico no tiene ID asociado"
     }
 }

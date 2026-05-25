@@ -1,7 +1,8 @@
 package com.example.soporte.features.tickets.data
 
-import com.example.soporte.core.network.SoporteApiClient
+import com.example.soporte.core.network.safeApiCall
 import com.example.soporte.features.tickets.data.mapper.toDomain
+import com.example.soporte.features.tickets.data.remote.TicketsApi
 import com.example.soporte.features.tickets.domain.model.Technician
 import com.example.soporte.features.tickets.domain.model.Ticket
 import com.example.soporte.features.tickets.domain.repository.TicketsRepository
@@ -11,31 +12,31 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 class RemoteTicketsRepository(
-    private val apiClient: SoporteApiClient,
+    private val api: TicketsApi,
 ) : TicketsRepository {
 
     private val _tickets = MutableStateFlow<List<Ticket>>(emptyList())
     override val tickets = _tickets.asStateFlow()
 
     override suspend fun getAllTechnicians(): Result<List<Technician>> =
-        runCatching { apiClient.getAllTecnicos().map { it.toDomain() } }
+        safeApiCall { api.getAllTecnicos().map { it.toDomain() } }
 
     override suspend fun getPauseReasons() =
-        runCatching {
-            apiClient.getPauseReasons()
+        safeApiCall {
+            api.getPauseReasons()
                 .map { it.toDomain() }
                 .filter { it.id > 0 && it.reason.isNotBlank() }
         }
 
     override suspend fun getTechnicianByRut(rut: String): Result<Technician> =
-        runCatching { apiClient.getTecnicoByRut(rut).toDomain() }
+        safeApiCall { api.getTecnicoByRut(rut).toDomain() }
 
     override suspend fun getTickets(
         technicianId: Int,
         statusCode: String,
     ): Result<List<Ticket>> =
-        runCatching {
-            apiClient.getTicketsByTechnicianAndStatus(
+        safeApiCall {
+            api.getTicketsByTechnicianAndStatus(
                 technicianId = technicianId,
                 statusCode = statusCode,
             ).map { it.toDomain() }
@@ -44,7 +45,7 @@ class RemoteTicketsRepository(
         }
 
     override suspend fun getTicketById(ticketId: Int): Result<Ticket> =
-        runCatching { apiClient.getTicketById(ticketId).toDomain() }
+        safeApiCall { api.getTicketById(ticketId).toDomain() }
             .onSuccess { updatedTicket ->
                 _tickets.update { currentTickets ->
                     currentTickets.map { 
@@ -54,16 +55,16 @@ class RemoteTicketsRepository(
             }
 
     override suspend fun getTicketMilestones(ticketId: Int) =
-        runCatching {
-            apiClient.getTicketMilestones(ticketId).map { it.toDomain() }
+        safeApiCall {
+            api.getTicketMilestones(ticketId).map { it.toDomain() }
         }
 
     override suspend fun markTicketAsSeen(
         ticketId: Int,
         technicianId: Int,
     ): Result<Unit> =
-        runCatching {
-            apiClient.markTicketAsSeen(
+        safeApiCall {
+            api.markTicketAsSeen(
                 ticketId = ticketId,
                 technicianId = technicianId,
             )
@@ -88,8 +89,8 @@ class RemoteTicketsRepository(
         ticketId: Int,
         technicianId: Int,
     ): Result<Unit> =
-        runCatching {
-            apiClient.startTicket(
+        safeApiCall {
+            api.startTicket(
                 ticketId = ticketId,
                 technicianId = technicianId,
             )
@@ -116,8 +117,8 @@ class RemoteTicketsRepository(
         milestoneCode: String,
         observation: String,
     ): Result<Unit> =
-        runCatching {
-            apiClient.createTicketMilestone(
+        safeApiCall {
+            api.createTicketMilestone(
                 ticketId = ticketId,
                 technicianId = technicianId,
                 milestoneCode = milestoneCode,
@@ -133,8 +134,8 @@ class RemoteTicketsRepository(
         milestoneCode: String,
         reason: String,
     ): Result<Unit> =
-        runCatching {
-            apiClient.createTicketTransfer(
+        safeApiCall {
+            api.createTicketTransfer(
                 ticketId = ticketId,
                 originTechnicianId = originTechnicianId,
                 destinationTechnicianId = destinationTechnicianId,
@@ -149,8 +150,8 @@ class RemoteTicketsRepository(
         statusCode: String,
         destinationTechnicianId: Int,
     ): Result<Unit> =
-        runCatching {
-            apiClient.respondTicketTransfer(
+        safeApiCall {
+            api.respondTicketTransfer(
                 transferId = transferId,
                 statusCode = statusCode,
                 destinationTechnicianId = destinationTechnicianId,
@@ -162,8 +163,8 @@ class RemoteTicketsRepository(
         technicianId: Int,
         pauseReasonId: Int,
     ): Result<Unit> =
-        runCatching {
-            apiClient.createTicketPause(
+        safeApiCall {
+            api.createTicketPause(
                 ticketId = ticketId,
                 technicianId = technicianId,
                 pauseReasonId = pauseReasonId,
@@ -171,7 +172,7 @@ class RemoteTicketsRepository(
         }
 
     override suspend fun finishTicketPause(ticketId: Int): Result<Unit> =
-        runCatching {
-            apiClient.finishTicketPause(ticketId)
+        safeApiCall {
+            api.finishTicketPause(ticketId)
         }
 }

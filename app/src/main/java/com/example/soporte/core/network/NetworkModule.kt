@@ -28,6 +28,4 @@ val networkModule = module {
             }
         }
     }
-
-    single { SoporteApiClient(httpClient = get()) }
 }

@@ -156,7 +156,7 @@ fun LoginScreen(
 
                 state.error?.let { error ->
                     Text(
-                        text = error,
+                        text = error.asString(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center

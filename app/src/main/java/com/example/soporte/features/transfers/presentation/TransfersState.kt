@@ -1,5 +1,6 @@
 package com.example.soporte.features.transfers.presentation
 
+import com.example.soporte.core.network.UiText
 import com.example.soporte.features.transfers.domain.model.TransferSummary
 
 data class TransfersState(
@@ -7,7 +8,7 @@ data class TransfersState(
     val technicianName: String? = null,
     val transfers: List<TransferSummary> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 enum class TransfersTab {

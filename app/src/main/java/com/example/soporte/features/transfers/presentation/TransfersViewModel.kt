@@ -2,6 +2,10 @@ package com.example.soporte.features.transfers.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.soporte.core.network.DataError
+import com.example.soporte.core.network.DomainException
+import com.example.soporte.core.network.UiText
+import com.example.soporte.core.network.asUiText
 import com.example.soporte.core.session.SessionManager
 import com.example.soporte.features.transfers.domain.usecase.GetReceivedTransfersUseCase
 import com.example.soporte.features.transfers.domain.usecase.GetSentTransfersUseCase
@@ -45,7 +49,7 @@ class TransfersViewModel(
                     it.copy(
                         technicianName = technician?.fullName,
                         transfers = if (newTechnicianId == null) emptyList() else it.transfers,
-                        error = if (newTechnicianId == null) "No hay tecnico activo" else null,
+                        error = if (newTechnicianId == null) UiText.DynamicString("No hay técnico activo") else null,
                     )
                 }
                 if (newTechnicianId == null) {
@@ -63,7 +67,13 @@ class TransfersViewModel(
     private fun loadTransfers() {
         val currentTechnicianId = technicianId
         if (currentTechnicianId == null) {
-            _state.update { it.copy(isLoading = false, transfers = emptyList(), error = "No hay tecnico activo") }
+            _state.update { 
+                it.copy(
+                    isLoading = false, 
+                    transfers = emptyList(), 
+                    error = UiText.DynamicString("No hay técnico activo")
+                ) 
+            }
             return
         }
 
@@ -85,12 +95,13 @@ class TransfersViewModel(
                         )
                     }
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
                             transfers = emptyList(),
                             isLoading = false,
-                            error = error.message ?: "No se pudieron cargar los traspasos",
+                            error = error.asUiText(),
                         )
                     }
                 }

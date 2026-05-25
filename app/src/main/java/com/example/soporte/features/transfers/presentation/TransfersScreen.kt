@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.soporte.features.tickets.presentation.toDisplayDateTime
 import com.example.soporte.features.transfers.domain.model.TransferSummary
 import com.example.soporte.features.transfers.domain.model.TransferSummaryType
@@ -53,6 +57,13 @@ fun TransfersScreen(
     viewModel: TransfersViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.refresh()
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -135,17 +146,19 @@ private fun TransfersContent(
             }
         }
 
-        when {
-            state.isLoading -> LoadingTransfers()
-            state.error != null -> ErrorTransfers(
-                message = state.error,
-                onRetryClick = onRetryClick,
-            )
-            state.transfers.isEmpty() -> EmptyTransfers()
-            else -> TransferList(
-                transfers = state.transfers,
-                onTransferClick = onTransferClick,
-            )
+        Box(modifier = Modifier.weight(1f)) {
+            when {
+                state.isLoading && state.transfers.isEmpty() -> LoadingTransfers()
+                state.error != null -> ErrorTransfers(
+                    message = state.error.asString(),
+                    onRetryClick = onRetryClick,
+                )
+                state.transfers.isEmpty() -> EmptyTransfers()
+                else -> TransferList(
+                    transfers = state.transfers,
+                    onTransferClick = onTransferClick,
+                )
+            }
         }
     }
 }

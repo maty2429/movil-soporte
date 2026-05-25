@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">soporte</string>
+
+    <!-- Errores de Red -->
+    <string name="error_no_internet">No hay conexión a internet. Revisa tu señal.</string>
+    <string name="error_service_unavailable">El servidor de soporte no responde. Intenta más tarde.</string>
+    <string name="error_unauthorized">Tu sesión ha expirado. Por favor, ingresa de nuevo.</string>
+    <string name="error_not_found">El recurso solicitado no fue encontrado.</string>
+    <string name="error_request_timeout">La petición tardó demasiado. Reintenta.</string>
+    <string name="error_unknown">Ha ocurrido un error inesperado.</string>
+    <string name="error_serialization">Error al procesar los datos del servidor.</string>
 </resources>

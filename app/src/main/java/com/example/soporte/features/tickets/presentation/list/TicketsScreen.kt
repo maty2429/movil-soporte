@@ -22,13 +22,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.soporte.features.tickets.domain.model.Ticket
 import com.example.soporte.features.tickets.domain.model.TicketStatus
 import com.example.soporte.features.tickets.presentation.list.components.TicketListItem
@@ -43,6 +47,13 @@ fun TicketsScreen(
     viewModel: TicketsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.refresh()
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -115,7 +126,7 @@ fun TicketsContent(
                 .weight(1f)
         ) {
             when {
-                state.isLoadingTickets -> {
+                state.isLoadingTickets && state.tickets.isEmpty() -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
                     )
@@ -123,7 +134,7 @@ fun TicketsContent(
 
                 state.error != null -> {
                     ErrorState(
-                        error = state.error,
+                        error = state.error.asString(),
                         onRetryClick = onRetryClick,
                         modifier = Modifier.align(Alignment.Center)
                     )

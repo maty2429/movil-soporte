@@ -1,6 +1,7 @@
 package com.example.soporte.features.transfers.di
 
 import com.example.soporte.features.transfers.data.RemoteTransfersRepository
+import com.example.soporte.features.transfers.data.remote.TransfersApi
 import com.example.soporte.features.transfers.domain.repository.TransfersRepository
 import com.example.soporte.features.transfers.domain.usecase.GetReceivedTransfersUseCase
 import com.example.soporte.features.transfers.domain.usecase.GetSentTransfersUseCase
@@ -9,7 +10,8 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val transfersModule = module {
-    single<TransfersRepository> { RemoteTransfersRepository(apiClient = get()) }
+    single { TransfersApi(httpClient = get()) }
+    single<TransfersRepository> { RemoteTransfersRepository(api = get()) }
     factory { GetReceivedTransfersUseCase(repository = get()) }
     factory { GetSentTransfersUseCase(repository = get()) }
     viewModel {

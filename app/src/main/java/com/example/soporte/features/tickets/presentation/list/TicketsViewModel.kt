@@ -2,6 +2,10 @@ package com.example.soporte.features.tickets.presentation.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.soporte.core.network.DataError
+import com.example.soporte.core.network.DomainException
+import com.example.soporte.core.network.UiText
+import com.example.soporte.core.network.asUiText
 import com.example.soporte.core.session.SessionManager
 import com.example.soporte.features.tickets.domain.model.Ticket
 import com.example.soporte.features.tickets.domain.model.TicketStatus
@@ -39,8 +43,6 @@ class TicketsViewModel(
         repository.tickets
             .onEach { tickets ->
                 _state.update { currentState ->
-                    // Filter locally to ensure that if a ticket status changed,
-                    // it only stays in the list if it still matches the filter.
                     val filteredTickets = tickets.filter { 
                         it.status.code == currentState.selectedStatus.code 
                     }
@@ -92,7 +94,6 @@ class TicketsViewModel(
             result.onSuccess {
                 seenMarkDone.add(ticketId)
             }
-            // Removed manual loadTickets() as the repository flow will update us
             onNavigate(ticketId)
         }
     }
@@ -124,11 +125,12 @@ class TicketsViewModel(
                     }
                     loadTickets()
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
                             isLoadingTechnician = false,
-                            error = error.message ?: "No se pudo obtener el tecnico",
+                            error = error.asUiText(),
                         )
                     }
                 }
@@ -138,7 +140,7 @@ class TicketsViewModel(
     private fun loadTickets() {
         val technicianId = state.value.technician?.id
         if (technicianId == null) {
-            _state.update { it.copy(error = "El tecnico no tiene ID asociado") }
+            _state.update { it.copy(error = UiText.DynamicString("El técnico no tiene ID asociado")) }
             return
         }
         val status = state.value.selectedStatus
@@ -157,11 +159,12 @@ class TicketsViewModel(
                         )
                     }
                 }
-                .onFailure { error ->
+                .onFailure { exception ->
+                    val error = (exception as? DomainException)?.error ?: DataError.Network.Unknown
                     _state.update {
                         it.copy(
                             isLoadingTickets = false,
-                            error = error.message ?: "No se pudieron cargar los tickets",
+                            error = error.asUiText(),
                         )
                     }
                 }

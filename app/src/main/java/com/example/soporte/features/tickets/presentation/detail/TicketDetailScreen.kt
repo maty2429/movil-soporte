@@ -63,7 +63,7 @@ fun TicketDetailScreen(
         CreateMilestoneDialog(
             observation = state.milestoneObservation,
             isCreating = state.isCreatingMilestone,
-            error = state.milestoneError,
+            error = state.milestoneError?.asString(),
             onObservationChange = viewModel::onMilestoneObservationChange,
             onConfirm = viewModel::onCreateMilestoneClick,
             onDismiss = viewModel::onDismissMilestoneDialog,
@@ -74,7 +74,7 @@ fun TicketDetailScreen(
         HistoryDialog(
             milestones = state.milestones,
             isLoading = state.isLoadingMilestones,
-            error = state.milestonesError,
+            error = state.milestonesError?.asString(),
             onDismiss = viewModel::onDismissMilestonesDialog,
         )
     }
@@ -86,7 +86,7 @@ fun TicketDetailScreen(
             selectedTechnicianId = state.selectedTransferTechnicianId,
             reason = state.transferReason,
             isCreatingTransfer = state.isCreatingTransfer,
-            error = state.transferError,
+            error = state.transferError?.asString(),
             onTechnicianSelected = viewModel::onTransferTechnicianSelected,
             onReasonChange = viewModel::onTransferReasonChange,
             onConfirm = viewModel::onCreateTransferClick,
@@ -100,7 +100,7 @@ fun TicketDetailScreen(
             isLoadingReasons = state.isLoadingPauseReasons,
             selectedReasonId = state.selectedPauseReasonId,
             isCreatingPause = state.isCreatingPause,
-            error = state.pauseError,
+            error = state.pauseError?.asString(),
             onReasonSelected = viewModel::onPauseReasonSelected,
             onConfirm = viewModel::onCreatePauseClick,
             onDismiss = viewModel::onDismissPauseDialog,
@@ -158,7 +158,7 @@ private fun TicketDetailContent(
                 )
 
                 state.error != null -> Text(
-                    text = state.error,
+                    text = state.error.asString(),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -167,7 +167,7 @@ private fun TicketDetailContent(
                     ticket = state.ticket,
                     isStartingTicket = state.isStartingTicket,
                     isFinishingPause = state.isFinishingPause,
-                    finishPauseError = state.finishPauseError,
+                    finishPauseError = state.finishPauseError?.asString(),
                     onStartTicketClick = onStartTicketClick,
                     onMilestoneClick = onMilestoneClick,
                     onMilestonesClick = onMilestonesClick,
@@ -177,7 +177,7 @@ private fun TicketDetailContent(
                     canRespondToTransfer = state.canRespondToTransfer,
                     isRespondingTransfer = state.isRespondingTransfer,
                     respondingTransferAction = state.respondingTransferAction,
-                    transferResponseError = state.transferResponseError,
+                    transferResponseError = state.transferResponseError?.asString(),
                     onAcceptTransferClick = onAcceptTransferClick,
                     onRejectTransferClick = onRejectTransferClick,
                 )
