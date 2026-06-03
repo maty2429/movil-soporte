@@ -13,6 +13,7 @@ enum class SessionStatus {
 class SessionManager(
     private val userSessionStore: UserSessionStore? = null,
     private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
+    private val onSessionCleared: () -> Unit = {},
 ) {
     private val restoredSession = restoreValidSession()
 
@@ -79,6 +80,7 @@ class SessionManager(
         _biometricEnabled.value = false
         _sessionStatus.value = SessionStatus.NoUser
         userSessionStore?.clear()
+        onSessionCleared()
     }
 
     fun lockSession() {

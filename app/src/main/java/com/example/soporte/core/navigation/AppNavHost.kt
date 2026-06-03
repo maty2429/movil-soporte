@@ -11,6 +11,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.soporte.core.session.SessionManager
 import com.example.soporte.core.session.SessionStatus
+import com.example.soporte.core.notifications.NotificationNavigationCoordinator
 import com.example.soporte.features.auth.presentation.login.LoginScreen
 import com.example.soporte.features.auth.presentation.unlock.UnlockScreen
 import com.example.soporte.features.main.presentation.MainScreen
@@ -21,6 +22,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun AppNavHost(
     sessionManager: SessionManager,
+    notificationNavigationCoordinator: NotificationNavigationCoordinator,
     biometricAvailable: Boolean,
     onAuthenticateBiometric: (
         title: String,
@@ -32,6 +34,8 @@ fun AppNavHost(
     val sessionStatus = sessionManager.sessionStatus.collectAsStateWithLifecycle().value
     val activeUntilMillis = sessionManager.activeUntilMillis.collectAsStateWithLifecycle().value
     val rememberedUntilMillis = sessionManager.rememberedUntilMillis.collectAsStateWithLifecycle().value
+    val notificationDestination =
+        notificationNavigationCoordinator.destination.collectAsStateWithLifecycle().value
     val startDestination = when (sessionStatus) {
         SessionStatus.NoUser -> LoginRoute
         SessionStatus.Locked -> UnlockRoute
@@ -67,6 +71,19 @@ fun AppNavHost(
             }
             launchSingleTop = true
         }
+    }
+
+    LaunchedEffect(notificationDestination, sessionStatus) {
+        val destination = notificationDestination ?: return@LaunchedEffect
+        if (sessionStatus != SessionStatus.Unlocked) return@LaunchedEffect
+        navController.navigate(
+            TicketDetailRoute(
+                idTicket = destination.ticketId,
+                idTraspaso = destination.transferId,
+                isReceivedTransfer = destination.isReceivedTransfer,
+            ),
+        )
+        notificationNavigationCoordinator.acknowledge(destination)
     }
 
     NavHost(

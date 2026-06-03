@@ -24,6 +24,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLPathPart
 
 class TicketsApi(
     private val httpClient: HttpClient,
@@ -58,6 +59,11 @@ class TicketsApi(
 
     suspend fun getTicketById(ticketId: Int): TicketDto =
         httpClient.get("$baseUrl/ticket/$ticketId") {
+            authorize()
+        }.body()
+
+    suspend fun getTicketByNumber(ticketNumber: String): TicketDto =
+        httpClient.get("$baseUrl/ticket/nroticket/${ticketNumber.encodeURLPathPart()}") {
             authorize()
         }.body()
 

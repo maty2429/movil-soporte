@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "139442983881",
+    "project_id": "kyro-ebcd1",
+    "storage_bucket": "kyro-ebcd1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:139442983881:android:1b8db292e5c99266ea8e18",
+        "android_client_info": {
+          "package_name": "com.example.soporte"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBiiT0Pn102f-v8wNQBLxAFiROkgMSh81g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

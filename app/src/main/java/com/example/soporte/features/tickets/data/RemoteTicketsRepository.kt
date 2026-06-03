@@ -54,6 +54,9 @@ class RemoteTicketsRepository(
                 }
             }
 
+    override suspend fun getTicketByNumber(ticketNumber: String): Result<Ticket> =
+        safeApiCall { api.getTicketByNumber(ticketNumber).toDomain() }
+
     override suspend fun getTicketMilestones(ticketId: Int) =
         safeApiCall {
             api.getTicketMilestones(ticketId).map { it.toDomain() }

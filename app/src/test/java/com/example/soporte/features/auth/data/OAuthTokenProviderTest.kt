@@ -60,6 +60,57 @@ class OAuthTokenProviderTest {
         assertEquals("new-token", tokenStore.getToken()?.accessToken)
         assertEquals(3_620_000L, tokenStore.getToken()?.expiresAtMillis)
     }
+
+    @Test
+    fun `reemplaza token rechazado aunque siga vigente localmente`() = runTest {
+        val remoteDataSource = FakeAuthRemoteDataSource(
+            tokenResponse = OAuthTokenResponseDto(
+                accessToken = "replacement-token",
+                tokenType = "Bearer",
+                expiresIn = 3_600,
+            ),
+        )
+        val tokenStore = InMemoryAuthTokenStore(
+            StoredAuthToken(
+                accessToken = "revoked-token",
+                tokenType = "Bearer",
+                expiresAtMillis = 120_000L,
+            ),
+        )
+        val provider = OAuthTokenProvider(
+            remoteDataSource = remoteDataSource,
+            tokenStore = tokenStore,
+            currentTimeMillis = { 0L },
+        )
+
+        val header = provider.refreshAuthorizationHeader("Bearer revoked-token")
+
+        assertEquals("Bearer replacement-token", header)
+        assertEquals(1, remoteDataSource.oauthRequests)
+        assertEquals("replacement-token", tokenStore.getToken()?.accessToken)
+    }
+
+    @Test
+    fun `conserva token vigente si otra solicitud ya reemplazo el rechazado`() = runTest {
+        val remoteDataSource = FakeAuthRemoteDataSource()
+        val tokenStore = InMemoryAuthTokenStore(
+            StoredAuthToken(
+                accessToken = "replacement-token",
+                tokenType = "Bearer",
+                expiresAtMillis = 120_000L,
+            ),
+        )
+        val provider = OAuthTokenProvider(
+            remoteDataSource = remoteDataSource,
+            tokenStore = tokenStore,
+            currentTimeMillis = { 0L },
+        )
+
+        val header = provider.refreshAuthorizationHeader("Bearer revoked-token")
+
+        assertEquals("Bearer replacement-token", header)
+        assertEquals(0, remoteDataSource.oauthRequests)
+    }
 }
 
 private class InMemoryAuthTokenStore(

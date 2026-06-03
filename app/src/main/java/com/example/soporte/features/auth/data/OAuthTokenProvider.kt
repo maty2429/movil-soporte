@@ -18,6 +18,29 @@ class OAuthTokenProvider(
             ?.takeIf { it.isValid(nowMillis) }
             ?.let { return@withLock it.authorizationHeader }
 
+        requestAndSaveToken(nowMillis)
+    }
+
+    suspend fun refreshAuthorizationHeader(rejectedAuthorizationHeader: String): String = mutex.withLock {
+        val nowMillis = currentTimeMillis()
+        tokenStore.getToken()
+            ?.takeIf { it.authorizationHeader != rejectedAuthorizationHeader && it.isValid(nowMillis) }
+            ?.let { return@withLock it.authorizationHeader }
+
+        tokenStore.clear()
+        requestAndSaveToken(nowMillis)
+    }
+
+    /**
+     * Descarta cualquier token OAuth almacenado. Se llama al cerrar/expirar la sesión del
+     * usuario para que el próximo login mintee un client_credentials token limpio y no
+     * reutilice uno rancio que el backend pueda rechazar con 401.
+     */
+    fun clearToken() {
+        tokenStore.clear()
+    }
+
+    private suspend fun requestAndSaveToken(nowMillis: Long): String {
         val tokenResponse = remoteDataSource.requestOAuthToken()
         val token = StoredAuthToken(
             accessToken = tokenResponse.accessToken,
@@ -25,7 +48,7 @@ class OAuthTokenProvider(
             expiresAtMillis = nowMillis + tokenResponse.expiresIn * MILLIS_PER_SECOND,
         )
         tokenStore.saveToken(token)
-        token.authorizationHeader
+        return token.authorizationHeader
     }
 
     private companion object {

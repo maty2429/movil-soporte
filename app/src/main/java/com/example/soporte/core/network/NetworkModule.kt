@@ -1,5 +1,6 @@
 package com.example.soporte.core.network
 
+import com.example.soporte.features.auth.data.OAuthTokenProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import io.ktor.client.plugins.HttpTimeout
@@ -17,7 +18,7 @@ val networkModule = module {
     }
 
     single {
-        HttpClient(Android) {
+        val client = HttpClient(Android) {
             expectSuccess = true
 
             install(ContentNegotiation) {
@@ -29,5 +30,14 @@ val networkModule = module {
                 socketTimeoutMillis = 15_000
             }
         }
+
+        // Auto-reparación del token OAuth ante 401 en llamadas de datos. El proveedor del token se
+        // resuelve de forma diferida (en tiempo de request) para evitar un ciclo de dependencias,
+        // ya que OAuthTokenProvider depende a su vez de este HttpClient.
+        client.installTokenRefreshOn401 { rejectedHeader ->
+            get<OAuthTokenProvider>().refreshAuthorizationHeader(rejectedHeader)
+        }
+
+        client
     }
 }

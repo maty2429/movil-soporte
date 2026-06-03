@@ -6,6 +6,7 @@ sealed interface DataError {
     sealed interface Network : DataError {
         object ServiceUnavailable : Network
         object Unauthorized : Network
+        object InvalidCredentials : Network
         object Forbidden : Network
         object NotFound : Network
         object RequestTimeout : Network
@@ -35,6 +36,7 @@ fun DataError.asUiText(): UiText {
         DataError.Network.NoInternet -> UiText.StringResource(R.string.error_no_internet)
         DataError.Network.ServiceUnavailable -> UiText.StringResource(R.string.error_service_unavailable)
         DataError.Network.Unauthorized -> UiText.StringResource(R.string.error_unauthorized)
+        DataError.Network.InvalidCredentials -> UiText.StringResource(R.string.error_invalid_credentials)
         DataError.Network.Forbidden -> UiText.StringResource(R.string.error_unknown)
         DataError.Network.NotFound -> UiText.StringResource(R.string.error_not_found)
         DataError.Network.RequestTimeout -> UiText.StringResource(R.string.error_request_timeout)

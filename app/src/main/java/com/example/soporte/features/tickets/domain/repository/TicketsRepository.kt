@@ -14,6 +14,7 @@ interface TicketsRepository {
     suspend fun getTechnicianByRut(rut: String): Result<Technician>
     suspend fun getTickets(technicianId: Int, statusCode: String): Result<List<Ticket>>
     suspend fun getTicketById(ticketId: Int): Result<Ticket>
+    suspend fun getTicketByNumber(ticketNumber: String): Result<Ticket>
     suspend fun getTicketMilestones(ticketId: Int): Result<List<TicketMilestone>>
     suspend fun markTicketAsSeen(ticketId: Int, technicianId: Int): Result<Unit>
     suspend fun startTicket(ticketId: Int, technicianId: Int): Result<Unit>

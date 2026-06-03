@@ -60,6 +60,7 @@ class FakeTicketsRepository : TicketsRepository {
     val requestedRut = mutableListOf<String>()
     val ticketRequests = mutableListOf<Pair<Int, String>>()
     val detailRequests = mutableListOf<Int>()
+    val detailNumberRequests = mutableListOf<String>()
     val milestoneRequests = mutableListOf<Int>()
     val markSeenRequests = mutableListOf<Pair<Int, Int>>()
     val startTicketRequests = mutableListOf<Pair<Int, Int>>()
@@ -130,6 +131,11 @@ class FakeTicketsRepository : TicketsRepository {
                 }
             }
         }
+    }
+
+    override suspend fun getTicketByNumber(ticketNumber: String): Result<Ticket> {
+        detailNumberRequests += ticketNumber
+        return detailResult
     }
 
     override suspend fun finishTicket(
