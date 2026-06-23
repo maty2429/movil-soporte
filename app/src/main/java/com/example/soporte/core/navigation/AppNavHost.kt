@@ -54,6 +54,7 @@ fun AppNavHost(
         sessionManager.expireIfNeeded()
     }
 
+
     // Single source of truth for session-driven navigation.
     // All session state changes (login, logout, lock, unlock, changeUser) go through
     // SessionManager, which emits a new sessionStatus. This LaunchedEffect reacts to
